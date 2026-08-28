@@ -1,12 +1,12 @@
-global mypath "/Users/viveknarayan/Library/Mobile Documents/com~apple~CloudDocs/vivek_camilo_project Rob Chen"
+global mypath "/Users/viveknarayan/Library/Mobile Documents/com~apple~CloudDocs/vivek_camilo_project Rob Chen/Programs/ESWR-Git"
 
 cd "${mypath}/Data/Clean"
 
-import delimited "${mypath}/SeriesReportsBLS/ce.industry.txt", clear 
+import delimited "${mypath}/Data/Raw/Macro Data Files/ce.industry.txt", clear 
 
 save ce_industry_codes, replace
 
-import excel "${mypath}/SeriesReportsBLS/Employmentbysector79-2023.xlsx", sheet("BLS Data Series") cellrange(A4:AU18) firstrow clear
+import excel "${mypath}/Data/Raw/Macro Data Files/Employmentbysector79-2023.xlsx", sheet("BLS Data Series") cellrange(A4:AU18) firstrow clear
 
 gen industry_code= substr(SeriesID, 4, 8)
 

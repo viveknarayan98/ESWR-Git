@@ -1,5 +1,6 @@
 *Clear directory 
 
+/*
 clear all
 cls
 
@@ -24,6 +25,16 @@ append using fullcps9304mincer
 append using fullcps7992mincer
 	keep if inrange(age, 25, 55)
 	keep w_MINwindow cpsidp year month 
+	
+
+	summarize w_MINwindow, detail
+	local p1  = r(p1) 
+	local p99 = r(p99)
+	
+	histogram w_MINwindow if w_MINwindow>=`p1' & w_MINwindow<=`p99', bin(10)
+	
+	centile w_MINwindow, centile(10(10)90)
+	
 		
 *Merge with tenure data
 merge 1:1 year month cpsidp using "/Users/viveknarayan/Downloads/cps_00048.dta"
@@ -39,19 +50,39 @@ replace jtyears= ceil(jtyears)
 keep if inrange(jtyears, 1, 30)
 
 save mincer_jtyears, replace
+*/
 
-collapse(mean) mean_mincer= w_MINwindow (semean) se_mincer= w_MINwindow [aw=jtsuppwt], by(jtyears)
+use mincer_jtyears, clear
 
+collapse(mean) mean_mincer= w_MINwhole (semean) se_mincer= w_MINwhole [aw=jtsuppwt], by(jtyears)
+
+/*
 tsset jtyears
 	gen lower_ci = mean_mincer - invttail(_N-1, 0.025) * se_mincer 
 	gen upper_ci = mean_mincer + invttail(_N-1, 0.025) * se_mincer
 
-twoway (rarea lower_ci upper_ci jtyears, color(gs10)) (tsline mean_mincer, lcolor(blue) lwidth(medium)), ytitle("Mincer Residual") xtitle("Job tenure") title("Mincer residual over length of time at current job") legend(order(2 "Mincer residual" 1 "95% CI"))
+lowess mean_mincer jtyears, generate(yhat)
+
+regress mean_mincer jtyears 
+predict yhat, xb
+predict se, stdp
+
+gen upper = yhat + 1.96 * se
+gen lower = yhat - 1.96 * se
+*/
+
+
+twoway ///
+    (scatter mean_mincer jtyears, ///
+        mcolor(gs12) msymbol(circle) ///
+        legend(off)) ///
+    (lowess mean_mincer jtyears, ///
+        lcolor(blue) lwidth(medium)), ///
+    xtitle("Job tenure (years)") ///
+    ytitle("Mincer residual") 
+
+	*title("Mincer Residual over Job Tenure")
+
+
+	
 graph export "/Users/viveknarayan/Library/Mobile Documents/com~apple~CloudDocs/vivek_camilo_project Rob Chen/Data/Clean/Mincer_graph.jpg", replace as(jpg) name("Graph") quality(100)
-
-*Lowess Command
-
-twoway (rarea lower_ci upper_ci jtyears, color(gs10)) (lowess mean_mincer jtyears, bwidth(0.2) lcolor(blue) lwidth(medium)), ytitle("Mincer Residual") xtitle("Job tenure") title("Mincer residual over length of time at current job") legend(order(2 "Mincer residual" 1 "95% CI")) 
-
-graph export "/Users/viveknarayan/Library/Mobile Documents/com~apple~CloudDocs/vivek_camilo_project Rob Chen/Data/Clean/Mincer_graph.jpg", replace as(jpg) name("Graph") quality(100)
-
